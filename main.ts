@@ -1,13 +1,23 @@
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { mkdir, copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Copies POST.json from the input directory to the output directory asynchronously.
+async function main() {
+  const inputDir = process.env.MAKEFUN_INPUT_DIR ?? process.env.MAKEFUN_BOT_DIR ?? '/bot';
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
-try {
-  copyFileSync(join(BOT_DIR, 'POST.json'), join(OUTPUT_DIR, 'POST.json'));
-} catch (err) {
-  console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
-  process.exit(1);
+  await mkdir(outputDir, { recursive: true });
+  const src = join(inputDir, 'POST.json');
+  const dest = join(outputDir, 'POST.json');
+  await copyFile(src, dest);
+  console.log(`Copied to ${dest}`);
 }
+
+main().catch((err) => {
+  const inputDir = process.env.MAKEFUN_INPUT_DIR ?? process.env.MAKEFUN_BOT_DIR ?? '/bot';
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+  const src = join(inputDir, 'POST.json');
+  const dest = join(outputDir, 'POST.json');
+  console.error(`Failed to copy from ${src} to ${dest}:`, err);
+  process.exit(1);
+});
